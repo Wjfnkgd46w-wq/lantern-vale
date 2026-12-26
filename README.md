@@ -13,6 +13,13 @@ boat from Lantern Harbour — gather the three scattered embers at the Old
 Windmill, the Grandmother Tree and the harbour, and carry them up the road,
 over the Stone Bridge, to relight the lamp.
 
+The vale is lived in: market stalls and a well in Emberbrook, wheat fields
+and a scarecrow under the windmill, a fisher and a fish-drying rack at the
+harbour, a vigil camp at the Sunstone Circle, and seven villagers who walk
+their rounds and talk when you come close. A smaller task runs beside the
+main one — five vale lanterns stand dark along the roads, and lighting
+them all is the traveller's courtesy.
+
 ## Play
 
 ```sh
@@ -24,7 +31,7 @@ network requests: everything is the static files under `game/`.
 
 - **WASD / arrow keys** — move
 - **Shift** — run
-- **E** — gather an ember, mount or dismount the horse, board or leave the boat, relight the lamp
+- **E** — gather an ember, light a vale lantern, mount or dismount the horse, board or leave the boat, relight the lamp
 - **M** — open the map of the vale (it matches the world, road and all)
 
 ## Layout

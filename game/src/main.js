@@ -21,10 +21,13 @@ const state = {
   player: { x: START.player.x, y: START.player.y, vx: 0, vy: 0, face: 1, moving: false },
   horse: { x: START.horse.x, y: START.horse.y, face: -1, moving: false },
   boat: { x: START.boat.x, y: START.boat.y, face: -1 },
+  npcs: world.npcs.map((n) => ({ ...n, wp: 1, pause: 0, face: 1, moving: false })),
   mode: 'walk', // 'walk' | 'horse' | 'boat'
   embers: 0,
+  lanterns: 0,
   started: false,
   won: false,
+  quiet: false, // staged screenshots ask the banners to keep out of the way
   mapOpen: false,
   hint: '',
   timeMs: 0,
@@ -112,6 +115,13 @@ function interact() {
     state.timeText = formatTime(state.timeMs - state.startAt);
     return;
   }
+  for (const l of world.lanterns) {
+    if (!l.lit && dist(p, l) < REACH) {
+      l.lit = true;
+      state.lanterns += 1;
+      return;
+    }
+  }
   if (dist(p, state.horse) < REACH + 8) {
     state.mode = 'horse';
     return;
@@ -130,6 +140,7 @@ function currentHint() {
   for (const e of world.embers) if (!e.taken && dist(p, e) < REACH) return `E — gather the ${e.name}`;
   if (state.embers >= 3 && dist(p, LAMP) < REACH + 26) return 'E — relight the lighthouse';
   if (state.embers >= 3 && dist(p, LAMP) < 320) return 'The lighthouse door is just here';
+  for (const l of world.lanterns) if (!l.lit && dist(p, l) < REACH) return `E — light the vale lantern at ${l.at}`;
   if (dist(p, state.horse) < REACH + 8) return 'E — ride the horse (faster, but no swimming)';
   if (dist(p, state.boat) < REACH + 48) return 'E — take the boat onto the water';
   return '';
@@ -140,7 +151,35 @@ function formatTime(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+// The vale goes about its day whether or not the traveller is watching:
+// patrolling villagers stroll their rounds and pause at each end of them.
+function updateNpcs(dt) {
+  for (const n of state.npcs) {
+    n.moving = false;
+    if (!n.path) continue;
+    if (n.pause > 0) {
+      n.pause -= dt;
+      continue;
+    }
+    const [tx, ty] = n.path[n.wp];
+    const dx = tx - n.x;
+    const dy = ty - n.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 5) {
+      n.wp = (n.wp + 1) % n.path.length;
+      n.pause = 1.4;
+      continue;
+    }
+    const step = Math.min(d, 44 * dt);
+    n.x += (dx / d) * step;
+    n.y += (dy / d) * step;
+    n.face = dx >= 0 ? 1 : -1;
+    n.moving = true;
+  }
+}
+
 function update(dt) {
+  updateNpcs(dt);
   const axis = input.axis();
   if ((axis.x !== 0 || axis.y !== 0) && !state.started) {
     state.started = true;
@@ -189,11 +228,14 @@ function update(dt) {
 
 function reset() {
   for (const e of world.embers) e.taken = false;
+  for (const l of world.lanterns) l.lit = false;
   Object.assign(state.player, { x: START.player.x, y: START.player.y, vx: 0, vy: 0 });
   Object.assign(state.horse, { x: START.horse.x, y: START.horse.y });
   Object.assign(state.boat, { x: START.boat.x, y: START.boat.y });
+  state.npcs = world.npcs.map((n) => ({ ...n, wp: 1, pause: 0, face: 1, moving: false }));
   state.mode = 'walk';
   state.embers = 0;
+  state.lanterns = 0;
   state.won = false;
   state.started = false;
 }
@@ -201,12 +243,21 @@ function reset() {
 // ---- staged scenes for the maker's screenshots (?shot=..., as in shots.json) ----
 
 function stage(name) {
-  if (name === 'ride') {
+  if (name === 'start') {
+    // Mid-morning in Emberbrook: no title card, just the village at work.
+    state.quiet = true;
+    state.started = true;
+    state.player.x = 452;
+    state.player.y = 1052;
+    state.player.face = 1;
+    world.lanterns[0].lit = true;
+    state.lanterns = 1;
+  } else if (name === 'ride') {
     world.embers[0].taken = true;
     state.embers = 1;
     state.mode = 'horse';
-    state.horse.x = 1060;
-    state.horse.y = 905;
+    state.horse.x = 1305;
+    state.horse.y = 938;
     state.horse.face = 1;
     state.player.x = state.horse.x;
     state.player.y = state.horse.y;
@@ -214,6 +265,9 @@ function stage(name) {
   } else if (name === 'map') {
     world.embers[0].taken = true;
     state.embers = 1;
+    world.lanterns[0].lit = true;
+    world.lanterns[2].lit = true;
+    state.lanterns = 2;
     state.player.x = 1600;
     state.player.y = 950;
     state.mapOpen = true;
@@ -221,10 +275,13 @@ function stage(name) {
   } else if (name === 'finale') {
     for (const e of world.embers) e.taken = true;
     state.embers = 3;
+    for (const l of world.lanterns) l.lit = true;
+    state.lanterns = 5;
     state.player.x = 2765;
     state.player.y = 908;
     state.player.face = 1;
     state.won = true;
+    state.quiet = true;
     state.started = true;
     state.timeText = '7:42';
   }
